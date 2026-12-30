@@ -391,10 +391,31 @@ var speaking = false;
 var audioBtn = null;
 
 // ===== SUPABASE =====
-function sb(path, opts) {
-  opts = opts || {};
-  opts.headers = Object.assign({ apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, opts.headers || {});
-  return fetch(SB + path, opts).then(function(r) { return r.status === 204 ? {} : r.json(); });
+var ses = null; // sesión de Supabase Auth: { access, refresh, exp }
+
+function auth(grant, body) {
+  return fetch(SB + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(function(r) { if (!r.ok) { var e = new Error('auth'); e.status = r.status; throw e; } return r.json(); })
+  .then(function(d) {
+    ses = { access: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 };
+    localStorage.setItem('notaplus_ses', JSON.stringify(ses));
+    return d;
+  });
+}
+
+var renovando = null;
+function token() {
+  if (!ses) return Promise.reject(new Error('sin sesión'));
+  if (Date.now() < ses.exp - 60000) return Promise.resolve(ses.access);
+  if (!renovando) renovando = auth('refresh_token', { refresh_token: ses.refresh })
+    .then(function() { renovando = null; return ses.access; }, function(e) { renovando = null; if (e.status >= 400 && e.status < 500) doLogout(); throw e; });
+  return renovando;
+}
+
+function sb(path) {
+  return token().then(function(t) {
+    return fetch(SB + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + t } });
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 
 // ===== STARS =====
@@ -476,7 +497,8 @@ function doLogin() {
   var err = document.getElementById('loginErr');
   err.classList.remove('show');
   if (!email || !pwd) { err.classList.add('show'); return; }
-  sb('/rest/v1/users?email=eq.' + encodeURIComponent(email) + '&password_hash=eq.' + encodeURIComponent(pwd) + '&select=*')
+  auth('password', { email: email, password: pwd })
+  .then(function() { return sb('/rest/v1/users?select=id,full_name,role,nivel'); })
   .then(function(data) {
     if (data && data.length > 0) {
       user = data[0];
@@ -487,7 +509,9 @@ function doLogin() {
 }
 
 function doLogout() {
-  user = null; localStorage.removeItem('notaplus_user');
+  if (ses) fetch(SB + '/auth/v1/logout', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + ses.access } }).catch(function() {});
+  user = null; ses = null; localStorage.removeItem('notaplus_user'); localStorage.removeItem('notaplus_ses');
+  document.getElementById('loginPwd').value = '';
   synth.cancel(); speaking = false;
   show('sc-login');
 }
@@ -1281,8 +1305,9 @@ function buildCartasSrcdoc(qs) {
 synth.onvoiceschanged = function() {};
 
 var saved = null;
-try { saved = JSON.parse(localStorage.getItem('notaplus_user')); } catch(e){}
-if (saved && saved.id) { user = saved; showHome(); }
+try { saved = JSON.parse(localStorage.getItem('notaplus_user')); ses = JSON.parse(localStorage.getItem('notaplus_ses')); } catch(e){}
+if (saved && saved.id && ses && ses.refresh) { user = saved; showHome(); }
+else localStorage.removeItem('notaplus_user'); // las sesiones antiguas guardaban la contraseña
 </script>
 </body>
 </html>
