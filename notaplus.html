@@ -18,6 +18,7 @@ html,body{min-height:100vh;font-family:'Nunito',sans-serif;background:var(--navy
 /* ===== SCREENS ===== */
 .screen{display:none;min-height:100vh}
 .screen.active{display:flex;flex-direction:column}
+#sc-app{height:100vh;height:100dvh;min-height:0;background:#0f172a}
 
 /* ===== LOGIN ===== */
 #sc-login{background:linear-gradient(135deg,#060f1f,#1a2d5a);justify-content:center;align-items:center;position:relative;overflow:hidden}
@@ -376,6 +377,15 @@ html,body{min-height:100vh;font-family:'Nunito',sans-serif;background:var(--navy
   </div>
 </div>
 
+<!-- ===== LECCIÓN INTERACTIVA (aplicación completa) ===== -->
+<div id="sc-app" class="screen">
+  <div class="topbar">
+    <button class="btn-back" onclick="showLessons()">← Lecciones</button>
+    <div class="tb-logo" style="flex:1;text-align:center;font-size:.9em" id="appTopTitle">Nota<span>Plus</span></div>
+  </div>
+  <iframe id="appFrame" title="Lección interactiva" allow="autoplay; clipboard-write" style="flex:1;width:100%;border:0"></iframe>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -433,6 +443,7 @@ function sb(path) {
 function show(id) {
   document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
   document.getElementById(id).classList.add('active');
+  if (id !== 'sc-app') cerrarApp();
   window.scrollTo(0, 0);
 }
 
@@ -562,7 +573,7 @@ function showLessons() {
     }
     data.forEach(function(lesson) {
       var card = document.createElement('div'); card.className = 'lesson-card';
-      card.innerHTML = '<div class="lesson-num" style="background:linear-gradient(135deg,' + curMatiere.couleur + ',' + curMatiere.couleur + 'aa);color:#fff">' + lesson.numero + '</div><div class="lesson-info"><div class="lesson-title">' + lesson.titre + '</div><div class="lesson-meta">2 módulos · Audios en español</div></div><span class="lesson-badge badge-new">Nuevo</span>';
+      card.innerHTML = '<div class="lesson-num" style="background:linear-gradient(135deg,' + curMatiere.couleur + ',' + curMatiere.couleur + 'aa);color:#fff">' + lesson.numero + '</div><div class="lesson-info"><div class="lesson-title">' + lesson.titre + '</div><div class="lesson-meta">' + (lesson.contenu && lesson.contenu.app ? 'Curso con profe, quiz, ejercicios y tutor' : '2 módulos · Audios en español') + '</div></div><span class="lesson-badge badge-new">Nuevo</span>';
       card.onclick = function() { curLesson = lesson; showLesson(); };
       list.appendChild(card);
     });
@@ -570,8 +581,31 @@ function showLessons() {
 }
 
 // ===== LESSON DETAIL =====
+// Lección con aplicación propia: contenu = {"app": "archivo.html"}, guardada en el
+// almacén privado «lecciones»: solo se descarga con la sesión iniciada.
+var appUrl = null;
+function cerrarApp() {
+  document.getElementById('appFrame').removeAttribute('src');
+  if (appUrl) { URL.revokeObjectURL(appUrl); appUrl = null; }
+}
+function abrirApp(lesson) {
+  show('sc-app');
+  document.getElementById('appTopTitle').textContent = 'Cargando la lección…';
+  token().then(function(t) {
+    return fetch(SB + '/storage/v1/object/authenticated/lecciones/' + encodeURIComponent(lesson.contenu.app), { headers: { apikey: KEY, Authorization: 'Bearer ' + t } });
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+  .then(function(html) {
+    if (curLesson !== lesson || !document.getElementById('sc-app').classList.contains('active')) return;
+    cerrarApp();
+    appUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    document.getElementById('appTopTitle').textContent = curMatiere.icone + ' ' + lesson.titre;
+    document.getElementById('appFrame').src = appUrl + '#alumno=' + encodeURIComponent(user.id);
+  }).catch(function() { if (user) { showLessons(); toast('No se ha podido abrir la lección. Inténtalo de nuevo.'); } });
+}
+
 function showLesson() {
   if (!curLesson) return;
+  if (curLesson.contenu && curLesson.contenu.app) { abrirApp(curLesson); return; }
   show('sc-lesson');
   document.getElementById('lessonTopTitle').innerHTML = curMatiere.icone + ' ' + curLesson.titre + ' <span style="color:var(--yellow)"></span>';
   switchModule('aprender');
