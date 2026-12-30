@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotaPlus: espacio del profesor</title>
+<meta name="claude:search" content="Espacio del profesor de NotaPlus. Muestra una clase como un cielo de estrellas en directo: cada alumno es una estrella que sale del centro y llega a la órbita dorada al terminar el quiz. Incluye preguntas más falladas, tabla de alumnos, lecciones para revisar y asignar, y modo pizarra para proyectar.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--noche:#0d1628;--fondo:#060f1f;--oro:#f5c518;--cielo:#4db8e8;--verde:#0b4a35;--gris:#43516b;--claro:#e6ecf6;--linea:#d3dbe8}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:#fff;color:var(--noche);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,system-ui,sans-serif;line-height:1.2;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #1e7fd9;outline-offset:2px}.osc :focus-visible{outline-color:var(--cielo)}
+.b{min-height:46px;padding:10px 20px;border:0;border-radius:10px;font-weight:800;background:var(--noche);color:#fff;transition:transform .15s}
+.b:hover{transform:translateY(-2px)}.b:active{transform:none}.b:disabled{opacity:.55;cursor:default;transform:none}
+.b.oro{background:var(--oro);color:var(--noche)}.b.ver{background:var(--verde)}.b.borde{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.enlace{border:0;background:none;padding:8px 0;min-height:44px;font-weight:800;color:#0b5c8f;text-decoration:underline;text-underline-offset:3px}
+.campo{display:flex;flex-direction:column;gap:6px;flex:1 1 200px}.campo span{font-weight:800}
+.campo input,.campo select,textarea{min-height:48px;padding:8px 12px;border:1px solid #5d6c88;border-radius:8px;background:#fff;color:var(--noche);width:100%}
+main>section>.w,.w{max-width:1180px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#cab{background:var(--fondo);color:#fff}
+#cab .w{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-block:12px}
+.logo{font:800 22px Poppins,sans-serif}.logo b{color:var(--oro)}
+#cab nav{display:flex;gap:4px;flex:1}
+#cab nav button{min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:none;color:#c6d3e8;font-weight:700}
+#cab nav button[aria-current=page]{background:#2a3b60;color:#fff}
+#cab a{color:#dbe5f5;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;box-shadow:inset 0 0 0 1px #56699a}
+#demo{background:var(--oro);color:var(--noche);font-weight:700;text-align:center;padding:8px 16px;font-size:15px}
+</style>
+<div id="demo" hidden>Demostración con alumnos ficticios. Nada de lo que hagas aquí se guarda.</div>
+<header id="cab" class="osc"><div class="w">
+  <div class="logo">Nota<b>Plus</b></div>
+  <nav aria-label="Principal"><button type="button" id="nav-clase" aria-current="page">Mi clase</button><button type="button" id="nav-lecciones">Lecciones</button></nav>
+  <a href="/" id="alumno">Ver como alumno</a>
+</div></header>
+
+<main id="v-clase">
+<style>
+#cieloS{background:var(--fondo);color:#fff;position:relative;overflow:hidden}
+#cieloS .w{position:relative;z-index:2;pointer-events:none}#cieloS .w>*{pointer-events:auto}
+.tit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px;padding-top:26px}
+.tit h1{font-size:clamp(28px,4vw,42px);font-weight:800}
+.tit p{color:#b9c8e0;margin-top:6px}
+.tit select{min-height:44px;background:#1c2a47;color:#fff;border:1px solid #56699a;border-radius:8px;padding:6px 10px;font-weight:700;max-width:100%}
+.acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cod{padding:6px 16px;border-radius:10px;background:#1c2a47;display:flex;align-items:center;gap:10px;min-height:46px;border:0;color:#b9c8e0}
+.cod strong{font:800 22px Poppins,sans-serif;color:var(--oro);letter-spacing:.06em}
+#lienzo{display:block;width:100%;height:clamp(420px,58vw,620px);margin-top:-14px;touch-action:pan-y;cursor:pointer}
+.ley{display:flex;flex-wrap:wrap;gap:10px 34px;padding-bottom:26px;justify-content:center;color:#b9c8e0;font-weight:700}
+.ley b{font:800 26px Poppins,sans-serif;color:#fff;margin-right:8px;vertical-align:-2px}
+.ley i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}
+#ficha{position:absolute;z-index:3;right:clamp(12px,3vw,40px);bottom:86px;width:min(300px,calc(100% - 24px));background:#16223cf2;border-radius:16px;padding:18px;animation:sube .3s}
+#ficha h3{font-size:21px;color:var(--oro)}#ficha dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:10px 0 0}#ficha dd{font-weight:800;text-align:right}
+#ficha button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px}
+@keyframes sube{from{opacity:0;transform:translateY(14px)}}
+#vacia{padding:60px 0 90px;text-align:center;max-width:560px;margin:0 auto}#vacia h1{font-size:34px}#vacia p{color:#b9c8e0;margin:12px 0 22px}
+</style>
+<section id="cieloS" class="osc" aria-label="La clase en directo">
+  <div class="w" id="vacia" hidden><h1>Enciende tu primera clase</h1><p>Crea la clase y recibirás un código. Cada alumno que lo escriba aparecerá aquí como una estrella.</p><button class="b oro" type="button" data-nueva>Crear una clase</button></div>
+  <div class="w" id="conClase">
+    <div class="tit">
+      <div><h1 id="nombre">&nbsp;</h1><p id="sub">&nbsp;</p></div>
+      <div class="acc">
+        <button type="button" class="cod" id="cod" title="Copiar el código">Código <strong>······</strong></button>
+        <button type="button" class="b oro" id="proyectar">Proyectar en la pizarra</button>
+      </div>
+      <div class="acc" style="flex-basis:100%">
+        <select id="selClase" aria-label="Clase"></select><select id="selTarea" aria-label="Lección"></select>
+        <button type="button" class="enlace" style="color:#b9c8e0" data-nueva>Nueva clase</button>
+      </div>
+    </div>
+  </div>
+  <div id="marco"><canvas id="lienzo" role="img" aria-label="Cada alumno es una estrella. La lista completa está en la tabla de abajo."></canvas></div>
+  <div class="ley" id="ley"></div>
+  <div id="ficha" hidden></div>
+</section>
+
+<style>
+#fallosS{background:var(--oro);padding-block:38px}
+#fallosS .w{display:flex;flex-wrap:wrap;gap:28px 48px}
+#fallosS .l{flex:1 1 340px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+#fallosS h2{font-size:clamp(23px,2.6vw,30px);font-weight:800}
+#fallosS .r{flex:2 1 420px;display:flex;flex-direction:column;gap:6px}
+.fallo{border:0;background:none;text-align:left;padding:8px 10px;margin-inline:-10px;border-radius:10px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;min-height:44px}
+.fallo:hover{background:#ffffff59}.fallo strong{font:800 18px Poppins,sans-serif}
+.barra{grid-column:1/-1;height:12px;border-radius:6px;background:#d9a900;overflow:hidden}.barra i{display:block;height:100%;background:var(--noche);border-radius:6px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+</style>
+<section id="fallosS" hidden><div class="w"><div class="l" id="peor"></div><div class="r"><strong id="falT"></strong><div id="fallos" style="display:contents"></div></div></div></section>
+
+<style>
+#alS{padding-block:40px 60px}
+.enc{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.enc h2{font-size:24px}
+.fil{display:flex;flex-wrap:wrap;gap:6px}.fil button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;font-weight:800;background:var(--claro)}.fil button[aria-pressed=true]{background:var(--noche);color:#fff}
+#alS table{width:100%;border-collapse:collapse}#alS th,#alS td{padding:11px 8px;border-bottom:1px solid var(--linea);text-align:left}
+#alS tbody tr{cursor:pointer}#alS tbody tr:hover{background:#f3f6fb}
+.est{display:inline-block;padding:2px 10px;border-radius:6px;font-weight:800;font-size:15px}.est.falta{background:#8c2f0f;color:#fff}.est.curso{background:#cfe6fa;color:#0a3d62}.est.hecho{background:#c4eedd;color:var(--verde)}
+.quitar{border:0;background:none;color:#8c2f0f;font-weight:700;min-height:44px;padding:0 6px}
+@media(max-width:640px){#alS .op{display:none}#alS th,#alS td{padding:10px 5px;font-size:15px}}
+</style>
+<section id="alS"><div class="w">
+  <div class="enc"><h2>Quién ha hecho la lección</h2><div class="fil" id="filtros"></div></div>
+  <table><thead><tr><th scope="col">Alumno</th><th scope="col">Estado</th><th scope="col">Quiz</th><th scope="col" class="op">Partes vistas</th><th scope="col" class="op">Última actividad</th><th scope="col" class="op"><span style="position:absolute;clip-path:inset(50%)">Acciones</span></th></tr></thead><tbody id="filas"></tbody></table>
+  <p id="sinFilas" style="padding:26px 8px;color:var(--gris)" hidden></p>
+  <button type="button" class="enlace" id="borrarClase" style="color:#8c2f0f;margin-top:18px">Eliminar esta clase</button>
+</div></section>
+</main>
+
+<main id="v-lecciones" hidden>
+<style>
+#v-lecciones .w{padding-block:32px 60px}
+#v-lecciones h1{font-size:clamp(28px,4vw,38px)}
+.dos{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:24px}
+#lista{flex:1 1 300px;display:flex;flex-direction:column;gap:10px}
+#lista h2{font-size:17px;margin-top:10px}
+#lista button{text-align:left;border:0;border-radius:12px;padding:14px 18px;background:var(--claro)}#lista button[aria-pressed=true]{background:var(--noche);color:#fff}#lista b{display:block;font-weight:800}
+#det{flex:3 1 520px;background:var(--claro);border-radius:16px;padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:20px}
+#det h2{font-size:27px}.paso{background:#fff;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}.paso h3{font-size:19px}
+.fila{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.sello{animation:sello .5s cubic-bezier(.2,1.6,.4,1)}@keyframes sello{from{transform:scale(1.8) rotate(-8deg);opacity:0}}
+</style>
+<div class="w"><h1>Lecciones</h1><p style="color:var(--gris);margin-top:6px">Prueba cada lección, valídala y asígnala a tu clase.</p>
+<div class="dos"><section id="lista" aria-label="Lista de lecciones"></section><section id="det" aria-live="polite"></section></div></div>
+</main>
+
+<style>
+#pizarra{position:fixed;inset:0;z-index:50;background:var(--fondo);color:#fff;overflow:hidden}
+#pizarra canvas{width:100%!important;height:100%!important;margin:0!important;position:absolute;inset:0}
+#pzCod{position:absolute;z-index:2;left:clamp(16px,3vw,48px);top:clamp(14px,3vh,40px);pointer-events:none}
+#pzCod p{font-size:clamp(16px,1.7vw,26px);color:#b9c8e0}#pzCod strong{display:block;font:800 clamp(44px,7.4vw,124px)/1.05 Poppins,sans-serif;color:var(--oro);letter-spacing:.05em}
+#pzNum{position:absolute;z-index:2;right:clamp(16px,3vw,48px);bottom:clamp(14px,3vh,40px);text-align:right;font-size:clamp(16px,1.7vw,26px);color:#b9c8e0;pointer-events:none}#pzNum b{font:800 clamp(34px,5vw,84px)/1 Poppins,sans-serif;color:#fff;display:block}
+.cerrar{position:absolute;z-index:5;right:16px;top:16px;color:#dbe5f5}
+#pregunta{position:absolute;inset:0;z-index:4;background:var(--oro);color:var(--noche);display:grid;place-content:center;gap:clamp(20px,5vh,56px);padding:clamp(24px,7vw,120px);animation:abre .55s cubic-bezier(.2,.8,.2,1)}
+#pregunta h2{font-size:clamp(28px,4.6vw,76px);font-weight:800}#pregunta .resp{font:800 clamp(26px,4vw,66px)/1.15 Poppins,sans-serif;background:var(--noche);color:#fff;border-radius:20px;padding:.45em .7em;justify-self:start;animation:sello .5s cubic-bezier(.2,1.6,.4,1)}
+@media(max-width:640px){#pzX{top:auto;right:auto;bottom:16px;left:16px}}
+@keyframes abre{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(120% at 50% 50%)}}
+#toasts{position:fixed;z-index:60;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px)}
+#toasts div{background:var(--noche);color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;box-shadow:0 0 0 2px var(--oro);animation:sube .3s}
+dialog{border:0;border-radius:18px;padding:26px;width:min(440px,calc(100% - 32px));margin:auto;color:var(--noche)}dialog::backdrop{background:#060f1fcc}
+dialog form{display:flex;flex-direction:column;gap:16px}dialog h2{font-size:23px}
+</style>
+<div id="pizarra" class="osc" hidden><div id="pzCod"></div><div id="pzNum"></div><button type="button" class="b borde cerrar" id="pzX">Cerrar</button></div>
+<div id="toasts" role="status"></div>
+<dialog id="dNueva"><form method="dialog"><h2>Nueva clase</h2><label class="campo"><span>Nombre</span><input id="nNombre" maxlength="60" placeholder="3.º ESO B" autocomplete="off"></label><label class="campo"><span>Nivel</span><select id="nNivel"></select></label><div class="fila"><button class="b oro" value="ok">Crear la clase</button><button class="b borde" value="no" formnovalidate>Cancelar</button></div></form></dialog>
+<dialog id="dSeguro"><form method="dialog"><h2 id="sT"></h2><p id="sP"></p><div class="fila"><button class="b" style="background:#8c2f0f" value="ok" id="sOk"></button><button class="b borde" value="no" autofocus>Cancelar</button></div></form></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id), DEMO = /[?&]demo/.test(location.search) || window.NP_DEMO === true;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const PARTES = 7, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const E = { clases: [], lecciones: [], materias: [], clase: null, tarea: null, alumnos: [], tareas: [], valid: new Set(), avisos: [], lec: null, filtro: 'todos', sel: null, vista: 'clase' };
+const toast = m => { const d = document.createElement('div'); d.textContent = m; $('toasts').append(d); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => d.remove(), 4200); };
+const fecha = d => d ? d.slice(0, 10).split('-').reverse().join('/') : '';
+const hoyMas = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const hace = t => { if (!t) return 'Sin actividad'; const m = Math.max(0, (Date.now() - new Date(t)) / 6e4 | 0); return m < 1 ? 'Ahora mismo' : m < 60 ? 'Hace ' + m + ' min' : m < 1440 ? 'Hace ' + (m / 60 | 0) + ' h' : m < 2880 ? 'Ayer' : 'Hace ' + (m / 1440 | 0) + ' días'; };
+const seguro = (t, p, ok) => new Promise(r => { $('sT').textContent = t; $('sP').textContent = p; $('sOk').textContent = ok; const d = $('dSeguro'); d.returnValue = ''; d.onclose = () => r(d.returnValue === 'ok'); d.showModal(); });
+
+// ═══ DATOS: la base real o la demostración, con las mismas funciones ═══
+const SB = 'https://kdyrvvfkepwkwrtwafmo.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeXJ2dmZrZXB3a3dydHdhZm1vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxODE2ODMsImV4cCI6MjEwNTc1NzY4M30.bFgWh8GbpZUTgG6wwuJi2wmE3ZvGXBvfkKydwdR0OoY';
+let ses = null, yo = null;
+try { ses = JSON.parse(localStorage.getItem('notaplus_ses')); } catch {}
+let renueva = null;
+const token = async () => {
+  try { const g = JSON.parse(localStorage.getItem('notaplus_ses')); if (g) ses = g; } catch {}
+  if (!ses) throw new Error('sesion');
+  if (Date.now() < ses.exp - 6e4) return ses.access;
+  renueva ??= fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh }) })
+    .then(async r => { if (!r.ok) throw new Error(r.status < 500 ? 'sesion' : 'red'); const d = await r.json(); ses = { access: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 }; localStorage.setItem('notaplus_ses', JSON.stringify(ses)); return ses.access; }).finally(() => renueva = null);
+  return renueva;
+};
+const sb = async (ruta, metodo = 'GET', cuerpo, prefer) => {
+  const r = await fetch(SB + '/rest/v1/' + ruta, { method: metodo, headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json', ...(prefer && { Prefer: prefer }) }, body: cuerpo && JSON.stringify(cuerpo) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+};
+const REAL = {
+  async inicio() {
+    yo = (await sb('users?select=id,full_name,role'))[0];
+    if (!yo || !['profesor', 'admin'].includes(yo.role)) throw new Error('permiso');
+    const [clases, lecciones, materias, val, avisos] = await Promise.all([sb('clases?select=*&profesor_id=eq.' + yo.id + '&order=creada'), sb('lessons?select=id,titre,niveau,numero,matiere_id&order=numero'), sb('matieres?select=id,nom,icone&order=ordre'), sb('validaciones?select=lesson_id&profesor_id=eq.' + yo.id), sb('avisos?select=*&order=creado.desc')]);
+    return { clases, lecciones, materias, valid: val.map(v => v.lesson_id), avisos };
+  },
+  async clase(c) {
+    const [al, tareas] = await Promise.all([sb('clase_alumnos?select=alumno_id,alias,unido&clase_id=eq.' + c + '&order=unido'), sb('tareas?select=*&clase_id=eq.' + c + '&order=creada.desc')]);
+    return { al, tareas };
+  },
+  avances: l => sb('avances?select=*&lesson_id=eq.' + l),
+  crear: (n, v) => sb('rpc/crear_clase', 'POST', { p_nombre: n, p_nivel: v }),
+  borrar: c => sb('clases?id=eq.' + c, 'DELETE'),
+  quitar: (c, a) => sb('clase_alumnos?clase_id=eq.' + c + '&alumno_id=eq.' + a, 'DELETE'),
+  validar: (l, si) => si ? sb('validaciones', 'POST', { lesson_id: l, profesor_id: yo.id }) : sb('validaciones?lesson_id=eq.' + l + '&profesor_id=eq.' + yo.id, 'DELETE'),
+  avisar: (l, t) => sb('avisos', 'POST', { lesson_id: l, profesor_id: yo.id, texto: t }),
+  asignar: (c, l, f) => sb('tareas?on_conflict=clase_id,lesson_id', 'POST', { clase_id: c, lesson_id: l, fecha_limite: f }, 'resolution=merge-duplicates'),
+  retirar: t => sb('tareas?id=eq.' + t, 'DELETE'),
+};
+const Q = [['Al pasar corriente eléctrica por agua se obtienen hidrógeno y oxígeno. ¿Qué tipo de cambio es?', 'Químico, porque aparecen sustancias distintas', .58], ['¿En qué opción todas las magnitudes son fundamentales?', 'Masa, tiempo y temperatura', .44], ['Un científico propone una posible respuesta a un problema, todavía sin comprobar. ¿Cómo se llama esa respuesta?', 'Hipótesis', .3], ['¿Cuál de estos es un cambio químico?', 'Quemar un papel', .2]];
+const FALSO = (() => {
+  let s = 7; const az = () => (s = s * 16807 % 2147483647) / 2147483647, N = 'Cometa,Nova,Quark,Lince,Delta,Orión,Pixel,Kiwi,Halley,Vega,Tornado,Luna,Átomo,Rayo,Brújula,Eco,Faro,Gálax,Iris,Jade,Koala,Lupa,Mirlo,Norte'.split(',');
+  const resp = () => Object.fromEntries(Q.map(([q, r, p]) => [q, { ok: az() > p, r }]));
+  const al = N.map((alias, i) => ({ alumno_id: 'a' + i, alias, unido: '' }));
+  const av = al.map((a, i) => { const t = i % 8 === 3 ? 0 : i % 5 < 2 ? 1 : 2; return t && { alumno_id: a.alumno_id, lesson_id: 'l1', partes: t === 2 ? 7 : 1 + az() * 5 | 0, ejercicios: t === 2 ? 6 + az() * 14 | 0 : az() * 5 | 0, mejor: t === 2 ? 11 + az() * 9 | 0 : 0, respuestas: t === 2 ? resp() : {}, actualizado: new Date(Date.now() - az() * 2e8).toISOString() }; }).filter(Boolean);
+  const clases = [{ id: 'c1', nombre: '3.º ESO B', nivel: '3° ESO', codigo: 'FQ3B27' }, { id: 'c2', nombre: '3.º ESO A', nivel: '3° ESO', codigo: 'KR8M4P' }];
+  let T = [{ id: 't1', clase_id: 'c1', lesson_id: 'l1', fecha_limite: hoyMas(9) }];
+  return {
+    async inicio() { return { clases, lecciones: [{ id: 'l1', titre: 'El conocimiento científico', niveau: '3° ESO', numero: 1, matiere_id: 'm1' }], materias: [{ id: 'm1', nom: 'Física y Química', icone: '⚗️' }], valid: ['l1'], avisos: [] }; },
+    async clase(c) { return { al: c === 'c1' ? [...al] : [], tareas: T.filter(t => t.clase_id === c) }; },
+    async avances() { return av.map(a => ({ ...a })); },
+    async crear(nombre, nivel) { const k = { id: 'c' + Date.now(), nombre, nivel, codigo: Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('') }; return k; },
+    async borrar() {}, async quitar(c, a) { al.splice(al.findIndex(x => x.alumno_id === a), 1); }, async validar() {}, async avisar() {},
+    async asignar(c, l, f) { T = T.filter(t => t.clase_id !== c || t.lesson_id !== l); T.push({ id: 't' + Date.now(), clase_id: c, lesson_id: l, fecha_limite: f }); }, async retirar(t) { T = T.filter(x => x.id !== t); },
+    paso() { // un alumno avanza un poco
+      const libres = al.filter(a => !(av.find(v => v.alumno_id === a.alumno_id)?.mejor));
+      if (!libres.length) return false;
+      const a = libres[Math.random() * libres.length | 0]; let v = av.find(x => x.alumno_id === a.alumno_id);
+      if (!v) av.push(v = { alumno_id: a.alumno_id, lesson_id: 'l1', partes: 0, ejercicios: 0, mejor: 0, respuestas: {} });
+      v.actualizado = new Date().toISOString();
+      if (v.partes < 7) { v.partes = Math.min(7, v.partes + 2); v.ejercicios += 1; } else { v.mejor = 12 + Math.random() * 9 | 0; v.respuestas = resp(); }
+      return true;
+    },
+  };
+})();
+const API = DEMO ? FALSO : REAL;
+
+// ═══ EL CIELO: cada alumno sale del centro y llega a la órbita dorada ═══
+const cielo = (() => {
+  const cv = $('lienzo'), g = cv.getContext('2d'); let W = 0, H = 0, D = 1, est = new Map(), polvo = [], fondo = [], giro = 0, antes = 0, pulso = 0;
+  const mide = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; D = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * D; cv.height = H * D; fondo = Array.from({ length: Math.min(260, W * H / 3600 | 0) }, () => [Math.random(), Math.random(), Math.random() * 1.3 + .3, Math.random() * 6.3]); if (quieto) pinta(0); };
+  const orb = () => { const e = $('pizarra').hidden; return { cx: W / 2, cy: H * (e ? .51 : .53), rx: Math.min(W * .43, e ? 560 : 1e4), ry: H * (e ? .39 : .37) }; };
+  const donde = (s, o) => { const a = s.a + giro; return [o.cx + Math.cos(a) * o.rx * s.r, o.cy + Math.sin(a) * o.ry * s.r]; };
+  const radio = a => a.estado === 'hecho' ? 1 : a.estado === 'falta' ? .3 : .44 + .4 * a.p;
+  function pon(alumnos, limpio) {
+    if (limpio) { est.clear(); polvo = []; }
+    const vivos = new Set(alumnos.map(a => a.id)); for (const k of est.keys()) if (!vivos.has(k)) est.delete(k);
+    for (const e of ['hecho', 'curso', 'falta']) {
+      const gr = alumnos.filter(a => a.estado === e).sort((x, y) => (est.get(x.id)?.ta ?? 9) - (est.get(y.id)?.ta ?? 9));
+      gr.forEach((a, i) => {
+        const ta = i / gr.length * Math.PI * 2 + (e === 'curso' ? .35 : 0) - Math.PI / 2; let s = est.get(a.id);
+        if (!s) { s = { a: ta, r: limpio ? .02 : 1.9, nace: performance.now() + (limpio ? i * 45 : 0) }; est.set(a.id, s); }
+        else if (s.d.estado !== 'hecho' && e === 'hecho') { s.fiesta = 1; }
+        s.d = a; s.ta = ta; s.tr = radio(a);
+      });
+    }
+    if (quieto) { for (const s of est.values()) { s.a = s.ta; s.r = s.tr; } pinta(0); }
+  }
+  const estalla = (x, y, n, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 30 + Math.random() * 190; polvo.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 1, c }); } };
+  const COL = { hecho: '#f5c518', curso: '#4db8e8', falta: '#7f90b0' };
+  function pinta(t) {
+    const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; if (!W) return;
+    const o = orb(), grande = !$('pizarra').hidden, k = grande ? Math.max(1, W / 1100) : 1; if (!quieto) giro += dt * .025;
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+    g.save(); g.translate(o.cx, o.cy); g.scale(W / 2, H * .49); const n = g.createRadialGradient(0, 0, 0, 0, 0, 1); n.addColorStop(0, '#24509a88'); n.addColorStop(.55, '#16305c55'); n.addColorStop(1, '#060f1f00'); g.fillStyle = n; g.fillRect(-1, -1, 2, 2); g.restore();
+    g.fillStyle = '#dbe5f5'; for (const f of fondo) { g.globalAlpha = quieto ? .4 : .18 + .4 * Math.abs(Math.sin(t / 1400 + f[3])); g.beginPath(); g.arc(f[0] * W, f[1] * H, f[2], 0, 7); g.fill(); } g.globalAlpha = 1;
+    const L = [...est.values()], hechos = L.filter(s => s.d.estado === 'hecho').sort((a, b) => a.ta - b.ta), todos = L.length && hechos.length === L.length;
+    for (const [r, c] of [[.3, '#33486f'], [.64, '#2a5f86'], [1, '#8a7420']]) { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(r === 1 ? [] : [3, 8]); g.beginPath(); g.ellipse(o.cx, o.cy, o.rx * r, o.ry * r, 0, 0, 7); g.stroke(); } g.setLineDash([]);
+    if (L.length) { // el arco dorado se cierra cuando termina toda la clase
+      pulso += (hechos.length / L.length - pulso) * Math.min(1, dt * 2 || 1); g.strokeStyle = '#f5c518'; g.lineWidth = (todos ? 6 : 3.5) * k; g.shadowColor = '#f5c518'; g.shadowBlur = todos ? 34 : 14; g.beginPath(); g.ellipse(o.cx, o.cy, o.rx, o.ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pulso); g.stroke(); g.shadowBlur = 0;
+    }
+    for (const s of L) {
+      if (t < s.nace && !quieto) continue;
+      const v = Math.min(1, dt * (s.fiesta ? 2.4 : 1.7)); let da = (s.ta - s.a) % 6.2832; if (da > Math.PI) da -= 6.2832; if (da < -Math.PI) da += 6.2832; const viejo = s.r; s.a += da * v; s.r += (s.tr - s.r) * v;
+      const [x, y] = donde(s, o), c = COL[s.d.estado], R = (s.d.estado === 'hecho' ? 7.5 : s.d.estado === 'curso' ? 5 + 2 * s.d.p : 4) * k, sel = E.sel === s.d.id;
+      if (Math.abs(s.r - viejo) > .002 && !quieto) polvo.push({ x, y, vx: (Math.random() - .5) * 14, vy: (Math.random() - .5) * 14, t: .8, c });
+      if (s.fiesta && s.r > .97) { s.fiesta = 0; estalla(x, y, 70, '#f5c518'); estalla(x, y, 24, '#ffffff'); }
+      const h = g.createRadialGradient(x, y, 0, x, y, R * 4); h.addColorStop(0, c + (s.d.estado === 'falta' ? '55' : 'bb')); h.addColorStop(1, c + '00'); g.fillStyle = h; g.beginPath(); g.arc(x, y, R * 4, 0, 7); g.fill();
+      g.fillStyle = s.d.estado === 'falta' ? c : '#fff'; g.beginPath();
+      if (s.d.estado === 'hecho') { for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, w = i % 2 ? R * .5 : R * 1.35; g.lineTo(x + Math.cos(q) * w, y + Math.sin(q) * w); } g.fillStyle = '#ffe07a'; } else g.arc(x, y, R * .72, 0, 7);
+      g.fill();
+      if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, R * 2.4, 0, 7); g.stroke(); }
+      s.x = x; s.y = y;
+      if (sel || grande || (W > 700 && s.d.estado !== 'falta')) { g.font = (sel ? '800 ' : '700 ') + 14 * k + 'px Nunito,sans-serif'; g.textAlign = 'center'; const arriba = y < o.cy && s.d.estado === 'hecho'; g.fillStyle = s.d.estado === 'hecho' ? '#ffe9a3' : '#cfe0f5'; g.fillText(s.d.alias, x, arriba ? y - R * 2.1 : y + R * 2 + 13 * k); }
+    }
+    if (polvo.length > 900) polvo.splice(0, polvo.length - 900);
+    polvo = polvo.filter(p => (p.t -= dt * .9) > 0); for (const p of polvo) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy *= .985; g.globalAlpha = Math.min(1, p.t); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.9 * k * p.t + .4, 0, 7); g.fill(); } g.globalAlpha = 1;
+    const rn = Math.min(o.rx, o.ry) * (grande ? .21 : .25), nu = g.createRadialGradient(o.cx, o.cy, 0, o.cx, o.cy, rn * 1.9); nu.addColorStop(0, '#f5c518cc'); nu.addColorStop(.45, '#f5c51855'); nu.addColorStop(1, '#f5c51800'); g.fillStyle = nu; g.beginPath(); g.arc(o.cx, o.cy, rn * 1.9, 0, 7); g.fill();
+    g.fillStyle = '#0d1628'; g.beginPath(); g.arc(o.cx, o.cy, rn, 0, 7); g.fill(); g.strokeStyle = '#f5c518'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 ' + rn * .68 + 'px Poppins,sans-serif'; g.fillText((L.length ? Math.round(hechos.length / L.length * 100) : 0) + '%', o.cx, o.cy + rn * .24);
+  }
+  const bucle = t => { if (E.vista === 'clase' && !document.hidden) pinta(t); requestAnimationFrame(bucle); };
+  const mira = new ResizeObserver(mide); mira.observe(cv); mide(); if (!quieto) requestAnimationFrame(bucle);
+  const cerca = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let m = null, d = 28; for (const s of est.values()) { const q = Math.hypot(s.x - x, s.y - y); if (q < d) { d = q; m = s.d.id; } } return m; };
+  cv.addEventListener('click', e => elige(cerca(e)));
+  cv.addEventListener('pointermove', e => cv.style.cursor = cerca(e) ? 'pointer' : 'default');
+  return { pon, pinta: () => quieto && pinta(0), lluvia: () => { if (!quieto) for (let i = 0; i < 9; i++) setTimeout(() => estalla(Math.random() * W, Math.random() * H * .8, 50, ['#f5c518', '#4db8e8', '#ffffff'][i % 3]), i * 230); } };
+})();
+
+// ═══ PANTALLAS ═══
+const nombreE = { falta: 'Sin empezar', curso: 'En curso', hecho: 'Terminado' };
+const lec = id => E.lecciones.find(l => l.id === id);
+let primera = true;
+async function cargaClase(limpio) {
+  const c = E.clase; $('vacia').hidden = !!c; for (const i of ['conClase', 'marco', 'ley', 'alS']) $(i).hidden = !c; if (!c) { $('fallosS').hidden = true; return; }
+  const { al, tareas } = await API.clase(c.id); if (c !== E.clase) return;
+  E.tareas = tareas; if (!tareas.some(t => t.lesson_id === E.tarea)) E.tarea = tareas[0]?.lesson_id ?? null;
+  const av = E.tarea ? await API.avances(E.tarea) : []; if (c !== E.clase) return;
+  const antes = new Map(E.alumnos.map(a => [a.id, a]));
+  E.alumnos = al.map(a => { const v = av.find(x => x.alumno_id === a.alumno_id), estado = !v || !(v.partes || v.ejercicios || v.mejor || Object.keys(v.respuestas || {}).length) ? 'falta' : v.mejor ? 'hecho' : 'curso'; return { id: a.alumno_id, alias: a.alias, estado, p: v ? Math.min(1, v.partes / PARTES * .8 + Math.min(v.ejercicios, 5) * .04) : 0, v: v || { partes: 0, ejercicios: 0, mejor: 0, respuestas: {} } }; });
+  if (!limpio) { const n = E.alumnos.filter(a => !antes.has(a.id)), f = E.alumnos.filter(a => a.estado === 'hecho' && antes.get(a.id) && antes.get(a.id).estado !== 'hecho');
+    for (const a of n) toast(a.alias + ' acaba de entrar en la clase'); for (const a of f) toast(a.alias + ' ha terminado el quiz: ' + a.v.mejor + ' de 20');
+    if (f.length && E.alumnos.every(a => a.estado === 'hecho')) { cielo.lluvia(); toast('¡Toda la clase ha terminado! La órbita está completa.'); } }
+  pintaClase(); cielo.pon(E.alumnos, limpio);
+}
+const cuenta = e => E.alumnos.filter(a => a.estado === e).length;
+function pintaClase() {
+  const c = E.clase, n = E.alumnos.length, t = E.tareas.find(x => x.lesson_id === E.tarea);
+  $('nombre').textContent = c.nombre; $('sub').textContent = t ? '«' + (lec(E.tarea)?.titre ?? 'Lección') + '», para el ' + fecha(t.fecha_limite) : 'Todavía no has asignado ninguna lección a esta clase.';
+  $('cod').querySelector('strong').textContent = c.codigo;
+  $('selClase').innerHTML = E.clases.map(k => `<option value="${esc(k.id)}"${k === c ? ' selected' : ''}>${esc(k.nombre)}</option>`).join(''); $('selClase').hidden = E.clases.length < 2;
+  $('selTarea').innerHTML = E.tareas.map(x => `<option value="${esc(x.lesson_id)}"${x.lesson_id === E.tarea ? ' selected' : ''}>${esc(lec(x.lesson_id)?.titre)}</option>`).join(''); $('selTarea').hidden = E.tareas.length < 2;
+  $('ley').innerHTML = n ? [['hecho', '#f5c518', 'en la órbita dorada: quiz terminado'], ['curso', '#4db8e8', 'en camino'], ['falta', '#7f90b0', 'sin despegar']].map(([e, k, x]) => `<span><i style="background:${k}"></i><b>${cuenta(e)}</b>${x}</span>`).join('') : '<span>Escribe el código en la pizarra: cada alumno que entre encenderá su estrella.</span>';
+  $('pzCod').innerHTML = `<p>Entra en notaplus.vercel.app y escribe</p><strong>${esc(c.codigo)}</strong>`; $('pzNum').innerHTML = `<b>${n}</b>${n === 1 ? 'estrella encendida' : 'estrellas encendidas'}`;
+  pintaFallos(); pintaTabla(); pintaFicha();
+}
+function pintaFallos() {
+  const m = new Map(); for (const a of E.alumnos) for (const [q, r] of Object.entries(a.v.respuestas || {})) { const f = m.get(q) ?? { q, r: r.r, n: 0, mal: 0 }; f.n++; if (!r.ok) f.mal++; m.set(q, f); }
+  const F = [...m.values()].filter(f => f.mal).sort((a, b) => b.mal - a.mal || b.mal / b.n - a.mal / a.n).slice(0, 4); E.fallos = F; $('fallosS').hidden = !F.length; if (!F.length) return;
+  $('peor').innerHTML = `<h2>${F[0].mal} de ${F[0].n} fallaron esta pregunta</h2><p style="font-size:18px">${esc(F[0].q)}</p><button type="button" class="b" data-q="0">Proyectarla en clase</button>`;
+  $('falT').textContent = 'Preguntas más falladas al primer intento';
+  $('fallos').innerHTML = F.map((f, i) => `<button type="button" class="fallo" data-q="${i}"><span>${esc(f.q)}</span><strong>${f.mal} de ${f.n}</strong><span class="barra"><i style="width:${f.mal / f.n * 100}%"></i></span></button>`).join('');
+}
+function pintaTabla() {
+  const F = [['todos', 'Todos'], ['falta', 'Sin empezar'], ['curso', 'En curso'], ['hecho', 'Terminado']];
+  $('filtros').innerHTML = F.map(([e, n]) => `<button type="button" data-f="${e}" aria-pressed="${E.filtro === e}">${n} (${e === 'todos' ? E.alumnos.length : cuenta(e)})</button>`).join('');
+  const L = E.alumnos.filter(a => E.filtro === 'todos' || a.estado === E.filtro);
+  $('filas').innerHTML = L.map(a => `<tr data-a="${esc(a.id)}"><th scope="row">${esc(a.alias)}</th><td><span class="est ${a.estado}">${nombreE[a.estado]}</span></td><td>${a.v.mejor ? a.v.mejor + ' de 20' : 'Sin hacer'}</td><td class="op">${Math.min(a.v.partes, PARTES)} de ${PARTES}</td><td class="op">${hace(a.v.actualizado)}</td><td class="op"><button type="button" class="quitar" data-quitar="${esc(a.id)}">Quitar</button></td></tr>`).join('');
+  $('sinFilas').hidden = L.length > 0; $('sinFilas').textContent = E.alumnos.length ? 'Ningún alumno en este grupo.' : 'Aún no hay alumnos. Comparte el código ' + E.clase.codigo + '.';
+}
+function pintaFicha() {
+  const a = E.alumnos.find(x => x.id === E.sel); $('ficha').hidden = !a; if (!a) return;
+  const mal = Object.values(a.v.respuestas || {}).filter(r => !r.ok).length;
+  $('ficha').innerHTML = `<button type="button" aria-label="Cerrar" data-cierra>×</button><h3>${esc(a.alias)}</h3><p>${nombreE[a.estado]}</p><dl><dt>Partes vistas</dt><dd>${Math.min(a.v.partes, PARTES)} de ${PARTES}</dd><dt>Ejercicios hechos</dt><dd>${a.v.ejercicios}</dd><dt>Mejor quiz</dt><dd>${a.v.mejor ? a.v.mejor + ' de 20' : 'Sin hacer'}</dd><dt>Fallos al primer intento</dt><dd>${mal}</dd><dt>Actividad</dt><dd>${hace(a.v.actualizado)}</dd></dl>`;
+}
+function elige(id) { E.sel = id && id !== E.sel ? id : null; pintaFicha(); cielo.pinta(); }
+
+function pintaLecciones() {
+  const niv = E.clase?.nivel, L = E.lecciones.filter(l => !niv || l.niveau === niv); if (!L.some(l => l.id === E.lec)) E.lec = L[0]?.id ?? null;
+  $('lista').innerHTML = E.materias.filter(m => L.some(l => l.matiere_id === m.id)).map(m => `<h2>${esc(m.icone)} ${esc(m.nom)}</h2>` + L.filter(l => l.matiere_id === m.id).map(l => `<button type="button" data-l="${esc(l.id)}" aria-pressed="${l.id === E.lec}"><b>${esc(l.titre)}</b>${E.valid.has(l.id) ? 'Validada por ti' : 'Por revisar'}</button>`).join('')).join('') || `<p>Todavía no hay lecciones para ${esc(niv || 'este nivel')}.</p>`;
+  const l = lec(E.lec); $('det').hidden = !l; if (!l) return; const ok = E.valid.has(l.id), av = E.avisos.filter(a => a.lesson_id === l.id), t = E.tareas.find(x => x.lesson_id === l.id);
+  $('det').innerHTML = `<div><h2>${esc(l.titre)}</h2>${DEMO ? '' : '<a href="/" style="display:inline-block;padding:10px 0;font-weight:800;color:#0b5c8f">Probarla como alumno</a>'}</div>
+  <div class="paso"><h3>1. Revisar el contenido</h3><p${ok ? ' class="sello"' : ''}>${ok ? '✓ La has validado: ya puedes asignarla.' : 'Pruébala entera. Cuando estés conforme, valídala.'}</p><div class="fila"><button type="button" class="b ver" id="bVal">${ok ? 'Retirar la validación' : 'Validar la lección'}</button><button type="button" class="b borde" id="bErr" aria-expanded="false">Señalar un error</button></div>
+  <form id="fErr" hidden style="display:flex;flex-direction:column;gap:8px"><label for="tErr" style="font-weight:800">¿Qué hay que corregir?</label><textarea id="tErr" rows="3" maxlength="1000"></textarea><button class="b" style="align-self:start">Enviar el aviso</button></form>
+  ${av.length ? '<div><strong>Avisos enviados</strong>' + av.map(a => `<p>${fecha(a.creado)}: ${esc(a.texto)}</p>`).join('') + '</div>' : ''}</div>
+  <div class="paso"><h3>2. Asignarla a una clase</h3>${E.clase ? `<div class="fila"><label class="campo"><span>Clase</span><select id="aClase">${E.clases.map(c => `<option value="${esc(c.id)}"${c === E.clase ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label><label class="campo"><span>Fecha límite</span><input type="date" id="aFecha" value="${t ? t.fecha_limite : hoyMas(7)}" min="${hoyMas(0)}"></label></div><div class="fila"><button type="button" class="b oro" id="bAsi"${ok ? '' : ' disabled'}>${t ? 'Cambiar la fecha' : 'Asignar'}</button>${t ? '<button type="button" class="enlace" id="bRet">Retirar la tarea</button>' : ''}</div><p>${ok ? t ? 'Asignada a ' + esc(E.clase.nombre) + ' hasta el ' + fecha(t.fecha_limite) + '.' : 'Aparecerá en «Mis tareas» de cada alumno.' : 'Valida primero la lección para poder asignarla.'}</p>` : '<p>Crea primero una clase.</p><button type="button" class="b oro" data-nueva style="align-self:start">Crear una clase</button>'}</div>`;
+}
+function ver(v) { E.vista = v; $('v-clase').hidden = v !== 'clase'; $('v-lecciones').hidden = v === 'clase'; for (const x of ['clase', 'lecciones']) v === x ? $('nav-' + x).setAttribute('aria-current', 'page') : $('nav-' + x).removeAttribute('aria-current'); if (v !== 'clase') pintaLecciones(); scrollTo(0, 0); }
+const hacer = async (f, bien) => { try { await f(); if (bien) toast(bien); } catch (e) { fallo(e); } };
+function fallo(e) { if (e.message === 'sesion' || e.message === 'permiso') location.href = '/'; else toast('No se ha podido guardar o cargar. Inténtalo de nuevo.'); }
+
+// ═══ PIZARRA ═══
+let origen = null;
+function pizarra(q) {
+  if ($('pizarra').hidden) { origen = document.activeElement; $('pizarra').hidden = false; $('pizarra').prepend($('lienzo')); document.body.style.overflow = 'hidden'; E.sel = null; pintaFicha(); try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {} }
+  $('pregunta')?.remove();
+  if (q) { const d = document.createElement('div'); d.id = 'pregunta'; d.innerHTML = `<h2>${esc(q.q)}</h2><button type="button" class="b" style="justify-self:start;font-size:clamp(18px,2vw,30px);padding:.6em 1.2em">Mostrar la respuesta</button>`; d.querySelector('button').onclick = e => { const r = document.createElement('div'); r.className = 'resp'; r.textContent = q.r; e.target.replaceWith(r); }; $('pizarra').append(d); $('pzX').style.color = '#0d1628'; } else $('pzX').style.color = '';
+  $('pzX').focus();
+}
+function cierraPizarra() { if ($('pizarra').hidden) return; $('pregunta')?.remove(); $('pizarra').hidden = true; $('marco').append($('lienzo')); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); origen?.focus(); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) cierraPizarra(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') cierraPizarra(); });
+
+$('nav-clase').onclick = () => { ver('clase'); hacer(() => cargaClase()); }; $('nav-lecciones').onclick = () => ver('lecciones');
+$('proyectar').onclick = () => pizarra(); $('pzX').onclick = cierraPizarra;
+$('cod').onclick = () => navigator.clipboard?.writeText(E.clase.codigo).then(() => toast('Código copiado'), () => {});
+const cambia = id => { E.clase = E.clases.find(c => c.id === id); E.tarea = null; E.sel = null; E.alumnos = []; return hacer(() => cargaClase(true)); };
+$('selClase').onchange = e => cambia(e.target.value);
+$('selTarea').onchange = e => { E.tarea = e.target.value; hacer(() => cargaClase(true)); };
+$('filtros').onclick = e => { const f = e.target.dataset.f; if (f) { E.filtro = f; pintaTabla(); } };
+$('fallosS').onclick = e => { const b = e.target.closest('[data-q]'); if (b) pizarra(E.fallos[b.dataset.q]); };
+$('ficha').onclick = e => { if (e.target.closest('[data-cierra]')) elige(null); };
+$('filas').onclick = async e => { const q = e.target.dataset.quitar; if (q) { const a = E.alumnos.find(x => x.id === q); if (await seguro('¿Quitar a ' + a.alias + '?', 'Saldrá de la clase. Su cuenta y su trabajo no se borran, y puede volver con el código.', 'Quitar')) hacer(async () => { await API.quitar(E.clase.id, q); await cargaClase(); }); return; } const r = e.target.closest('tr'); if (r) { E.sel = null; elige(r.dataset.a); $('cieloS').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); } };
+$('borrarClase').onclick = async () => { const c = E.clase; if (await seguro('¿Eliminar ' + c.nombre + '?', 'Se borran la clase, su código y sus tareas. Las cuentas de los alumnos se conservan.', 'Eliminar')) hacer(async () => { await API.borrar(c.id); E.clases = E.clases.filter(k => k !== c); E.clase = E.clases[0] ?? null; E.alumnos = []; E.tarea = null; await cargaClase(true); }); };
+document.addEventListener('click', e => { if (!e.target.closest('[data-nueva]')) return; const nv = [...new Set(E.lecciones.map(l => l.niveau))].sort(); $('nNivel').innerHTML = nv.map(n => `<option${n === '3° ESO' ? ' selected' : ''}>${esc(n)}</option>`).join(''); $('nNombre').value = ''; const d = $('dNueva'); d.returnValue = ''; d.showModal(); });
+$('dNueva').onclose = () => { const n = $('nNombre').value.trim(); if ($('dNueva').returnValue !== 'ok' || !n) return; hacer(async () => { const k = await API.crear(n, $('nNivel').value); E.clases.push(k); ver('clase'); await cambia(k.id); }, 'Clase creada'); };
+$('lista').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { E.lec = b.dataset.l; pintaLecciones(); } };
+$('det').onclick = e => { const id = e.target.id, l = E.lec;
+  if (id === 'bVal') hacer(async () => { const si = !E.valid.has(l); await API.validar(l, si); si ? E.valid.add(l) : E.valid.delete(l); pintaLecciones(); });
+  if (id === 'bErr') { const f = $('fErr'); f.hidden = !f.hidden; e.target.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) $('tErr').focus(); }
+  if (id === 'bAsi') { const f = $('aFecha').value; if (!f) return toast('Elige una fecha límite.'); hacer(async () => { await API.asignar(E.clase.id, l, f); E.tarea = l; await cargaClase(true); pintaLecciones(); }, 'Asignada a ' + E.clase.nombre); }
+  if (id === 'bRet') hacer(async () => { await API.retirar(E.tareas.find(t => t.lesson_id === l).id); await cargaClase(true); pintaLecciones(); }, 'Tarea retirada'); };
+$('det').onchange = e => { if (e.target.id === 'aClase') cambia(e.target.value).then(pintaLecciones); };
+$('det').onsubmit = e => { e.preventDefault(); const t = $('tErr').value.trim(); if (t.length < 3) return; hacer(async () => { await API.avisar(E.lec, t); E.avisos.unshift({ lesson_id: E.lec, texto: t, creado: hoyMas(0) }); pintaLecciones(); }, 'Aviso enviado'); };
+
+(async () => {
+  $('demo').hidden = !DEMO; if (DEMO) $('alumno').hidden = true;
+  try {
+    const d = await API.inicio(); Object.assign(E, { clases: [...d.clases], lecciones: d.lecciones, materias: d.materias, valid: new Set(d.valid), avisos: d.avisos }); E.clase = E.clases[0] ?? null; await cargaClase(true);
+    let ocupado = false; setInterval(async () => { if (ocupado || document.hidden || !E.clase || E.vista !== 'clase') return; ocupado = true; try { if (DEMO) { if (E.clase.id === 'c1' && FALSO.paso()) await cargaClase(); } else await cargaClase(); } catch (e) { if (e.message === 'sesion') location.href = '/'; } ocupado = false; }, DEMO ? 3200 : 8000);
+  } catch (e) { fallo(e); }
+})();
+}
+</script>
+</body>
+</html>
