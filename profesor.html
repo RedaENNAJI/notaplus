@@ -150,6 +150,7 @@ dialog form{display:flex;flex-direction:column;gap:16px}dialog h2{font-size:23px
 <div id="pizarra" class="osc" hidden><div id="pzCod"></div><div id="pzNum"></div><button type="button" class="b borde cerrar" id="pzX">Cerrar</button></div>
 <div id="toasts" role="status"></div>
 <dialog id="dNueva"><form method="dialog"><h2>Nueva clase</h2><label class="campo"><span>Nombre</span><input id="nNombre" maxlength="60" placeholder="3.º ESO B" autocomplete="off"></label><label class="campo"><span>Nivel</span><select id="nNivel"></select></label><div class="fila"><button class="b oro" value="ok">Crear la clase</button><button class="b borde" value="no" formnovalidate>Cancelar</button></div></form></dialog>
+<dialog id="dOtra"><h2>Tu sesión de profesor se ha cerrado</h2><p id="oP" style="margin:14px 0 18px"></p><a class="b oro" href="/" style="display:inline-block;text-decoration:none">Ir a NotaPlus</a></dialog>
 <dialog id="dSeguro"><form method="dialog"><h2 id="sT"></h2><p id="sP"></p><div class="fila"><button class="b" style="background:#8c2f0f" value="ok" id="sOk"></button><button class="b borde" value="no" autofocus>Cancelar</button></div></form></dialog>
 
 <script>
@@ -172,6 +173,7 @@ let renueva = null;
 const token = async () => {
   try { const g = JSON.parse(localStorage.getItem('notaplus_ses')); if (g) ses = g; } catch {}
   if (!ses) throw new Error('sesion');
+  if (yo) { let s; try { s = JSON.parse(atob(ses.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch {} if (s && s !== yo.id) throw new Error('otra'); }
   if (Date.now() < ses.exp - 6e4) return ses.access;
   renueva ??= fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh }) })
     .then(async r => { if (!r.ok) throw new Error(r.status < 500 ? 'sesion' : 'red'); const d = await r.json(); ses = { access: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 }; localStorage.setItem('notaplus_ses', JSON.stringify(ses)); return ses.access; }).finally(() => renueva = null);
@@ -236,7 +238,7 @@ const cielo = (() => {
   const mide = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; D = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * D; cv.height = H * D; fondo = Array.from({ length: Math.min(260, W * H / 3600 | 0) }, () => [Math.random(), Math.random(), Math.random() * 1.3 + .3, Math.random() * 6.3]); if (quieto) pinta(0); };
   const orb = () => { const e = $('pizarra').hidden; return { cx: W / 2, cy: H * (e ? .51 : .53), rx: Math.min(W * .43, e ? 560 : 1e4), ry: H * (e ? .39 : .37) }; };
   const donde = (s, o) => { const a = s.a + giro; return [o.cx + Math.cos(a) * o.rx * s.r, o.cy + Math.sin(a) * o.ry * s.r]; };
-  const radio = a => a.estado === 'hecho' ? 1 : a.estado === 'falta' ? .3 : .44 + .4 * a.p;
+  const radio = a => a.estado === 'hecho' ? 1 : a.estado === 'falta' ? .46 : .6 + .28 * a.p;
   function pon(alumnos, limpio) {
     if (limpio) { est.clear(); polvo = []; }
     const vivos = new Set(alumnos.map(a => a.id)); for (const k of est.keys()) if (!vivos.has(k)) est.delete(k);
@@ -252,31 +254,31 @@ const cielo = (() => {
     if (quieto) { for (const s of est.values()) { s.a = s.ta; s.r = s.tr; } pinta(0); }
   }
   const estalla = (x, y, n, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 30 + Math.random() * 190; polvo.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 1, c }); } };
-  const COL = { hecho: '#f5c518', curso: '#4db8e8', falta: '#7f90b0' };
+  const COL = { hecho: '#f5c518', curso: '#4db8e8', falta: '#c3d0e6' };
   function pinta(t) {
     const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; if (!W) return;
-    const o = orb(), grande = !$('pizarra').hidden, k = grande ? Math.max(1, W / 1100) : 1; if (!quieto) giro += dt * .025;
+    const o = orb(), grande = !$('pizarra').hidden, k = (grande ? Math.max(1, W / 1100) : 1) * (est.size < 9 ? 1.5 : 1); if (!quieto) giro += dt * .025;
     g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
     g.save(); g.translate(o.cx, o.cy); g.scale(W / 2, H * .49); const n = g.createRadialGradient(0, 0, 0, 0, 0, 1); n.addColorStop(0, '#24509a88'); n.addColorStop(.55, '#16305c55'); n.addColorStop(1, '#060f1f00'); g.fillStyle = n; g.fillRect(-1, -1, 2, 2); g.restore();
     g.fillStyle = '#dbe5f5'; for (const f of fondo) { g.globalAlpha = quieto ? .4 : .18 + .4 * Math.abs(Math.sin(t / 1400 + f[3])); g.beginPath(); g.arc(f[0] * W, f[1] * H, f[2], 0, 7); g.fill(); } g.globalAlpha = 1;
     const L = [...est.values()], hechos = L.filter(s => s.d.estado === 'hecho').sort((a, b) => a.ta - b.ta), todos = L.length && hechos.length === L.length;
-    for (const [r, c] of [[.3, '#33486f'], [.64, '#2a5f86'], [1, '#8a7420']]) { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(r === 1 ? [] : [3, 8]); g.beginPath(); g.ellipse(o.cx, o.cy, o.rx * r, o.ry * r, 0, 0, 7); g.stroke(); } g.setLineDash([]);
+    for (const [r, c] of [[.46, '#33486f'], [.74, '#2a5f86'], [1, '#8a7420']]) { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(r === 1 ? [] : [3, 8]); g.beginPath(); g.ellipse(o.cx, o.cy, o.rx * r, o.ry * r, 0, 0, 7); g.stroke(); } g.setLineDash([]);
     if (L.length) { // el arco dorado se cierra cuando termina toda la clase
       pulso += (hechos.length / L.length - pulso) * Math.min(1, dt * 2 || 1); g.strokeStyle = '#f5c518'; g.lineWidth = (todos ? 6 : 3.5) * k; g.shadowColor = '#f5c518'; g.shadowBlur = todos ? 34 : 14; g.beginPath(); g.ellipse(o.cx, o.cy, o.rx, o.ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pulso); g.stroke(); g.shadowBlur = 0;
     }
     for (const s of L) {
       if (t < s.nace && !quieto) continue;
       const v = Math.min(1, dt * (s.fiesta ? 2.4 : 1.7)); let da = (s.ta - s.a) % 6.2832; if (da > Math.PI) da -= 6.2832; if (da < -Math.PI) da += 6.2832; const viejo = s.r; s.a += da * v; s.r += (s.tr - s.r) * v;
-      const [x, y] = donde(s, o), c = COL[s.d.estado], R = (s.d.estado === 'hecho' ? 7.5 : s.d.estado === 'curso' ? 5 + 2 * s.d.p : 4) * k, sel = E.sel === s.d.id;
+      const [x, y] = donde(s, o), c = COL[s.d.estado], R = (s.d.estado === 'hecho' ? 7.5 : s.d.estado === 'curso' ? 5 + 2 * s.d.p : 5) * k, sel = E.sel === s.d.id;
       if (Math.abs(s.r - viejo) > .002 && !quieto) polvo.push({ x, y, vx: (Math.random() - .5) * 14, vy: (Math.random() - .5) * 14, t: .8, c });
       if (s.fiesta && s.r > .97) { s.fiesta = 0; estalla(x, y, 70, '#f5c518'); estalla(x, y, 24, '#ffffff'); }
-      const h = g.createRadialGradient(x, y, 0, x, y, R * 4); h.addColorStop(0, c + (s.d.estado === 'falta' ? '55' : 'bb')); h.addColorStop(1, c + '00'); g.fillStyle = h; g.beginPath(); g.arc(x, y, R * 4, 0, 7); g.fill();
+      const h = g.createRadialGradient(x, y, 0, x, y, R * 4); h.addColorStop(0, c + (s.d.estado === 'falta' ? '88' : 'bb')); h.addColorStop(1, c + '00'); g.fillStyle = h; g.beginPath(); g.arc(x, y, R * 4, 0, 7); g.fill();
       g.fillStyle = s.d.estado === 'falta' ? c : '#fff'; g.beginPath();
       if (s.d.estado === 'hecho') { for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, w = i % 2 ? R * .5 : R * 1.35; g.lineTo(x + Math.cos(q) * w, y + Math.sin(q) * w); } g.fillStyle = '#ffe07a'; } else g.arc(x, y, R * .72, 0, 7);
       g.fill();
       if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, R * 2.4, 0, 7); g.stroke(); }
       s.x = x; s.y = y;
-      if (sel || grande || (W > 700 && s.d.estado !== 'falta')) { g.font = (sel ? '800 ' : '700 ') + 14 * k + 'px Nunito,sans-serif'; g.textAlign = 'center'; const arriba = y < o.cy && s.d.estado === 'hecho'; g.fillStyle = s.d.estado === 'hecho' ? '#ffe9a3' : '#cfe0f5'; g.fillText(s.d.alias, x, arriba ? y - R * 2.1 : y + R * 2 + 13 * k); }
+      if (sel || grande || W > 700 || L.length < 13) { g.font = (sel ? '800 ' : '700 ') + 14 * k + 'px Nunito,sans-serif'; g.textAlign = 'center'; const arriba = y < o.cy && s.d.estado !== 'curso'; g.fillStyle = s.d.estado === 'hecho' ? '#ffe9a3' : '#cfe0f5'; g.fillText(s.d.alias, x, arriba ? y - R * 2.1 : y + R * 2 + 13 * k); }
     }
     if (polvo.length > 900) polvo.splice(0, polvo.length - 900);
     polvo = polvo.filter(p => (p.t -= dt * .9) > 0); for (const p of polvo) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy *= .985; g.globalAlpha = Math.min(1, p.t); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.9 * k * p.t + .4, 0, 7); g.fill(); } g.globalAlpha = 1;
@@ -315,7 +317,7 @@ function pintaClase() {
   $('cod').querySelector('strong').textContent = c.codigo;
   $('selClase').innerHTML = E.clases.map(k => `<option value="${esc(k.id)}"${k === c ? ' selected' : ''}>${esc(k.nombre)}</option>`).join(''); $('selClase').hidden = E.clases.length < 2;
   $('selTarea').innerHTML = E.tareas.map(x => `<option value="${esc(x.lesson_id)}"${x.lesson_id === E.tarea ? ' selected' : ''}>${esc(lec(x.lesson_id)?.titre)}</option>`).join(''); $('selTarea').hidden = E.tareas.length < 2;
-  $('ley').innerHTML = n ? [['hecho', '#f5c518', 'en la órbita dorada: quiz terminado'], ['curso', '#4db8e8', 'en camino'], ['falta', '#7f90b0', 'sin despegar']].map(([e, k, x]) => `<span><i style="background:${k}"></i><b>${cuenta(e)}</b>${x}</span>`).join('') : '<span>Escribe el código en la pizarra: cada alumno que entre encenderá su estrella.</span>';
+  $('ley').innerHTML = n ? [['hecho', '#f5c518', 'en la órbita dorada: quiz terminado'], ['curso', '#4db8e8', 'en camino'], ['falta', '#c3d0e6', 'sin despegar']].map(([e, k, x]) => `<span><i style="background:${k}"></i><b>${cuenta(e)}</b>${x}</span>`).join('') : '<span>Escribe el código en la pizarra: cada alumno que entre encenderá su estrella.</span>';
   $('pzCod').innerHTML = `<p>Entra en notaplus.vercel.app y escribe</p><strong>${esc(c.codigo)}</strong>`; $('pzNum').innerHTML = `<b>${n}</b>${n === 1 ? 'estrella encendida' : 'estrellas encendidas'}`;
   pintaFallos(); pintaTabla(); pintaFicha();
 }
@@ -352,7 +354,11 @@ function pintaLecciones() {
 }
 function ver(v) { E.vista = v; $('v-clase').hidden = v !== 'clase'; $('v-lecciones').hidden = v === 'clase'; for (const x of ['clase', 'lecciones']) v === x ? $('nav-' + x).setAttribute('aria-current', 'page') : $('nav-' + x).removeAttribute('aria-current'); if (v !== 'clase') pintaLecciones(); scrollTo(0, 0); }
 const hacer = async (f, bien) => { try { await f(); if (bien) toast(bien); } catch (e) { fallo(e); } };
-function fallo(e) { if (e.message === 'sesion' || e.message === 'permiso') location.href = '/'; else toast('No se ha podido guardar o cargar. Inténtalo de nuevo.'); }
+function otraCuenta() {
+  if ($('dOtra').open) return; let n = ''; try { n = JSON.parse(localStorage.getItem('notaplus_user')).full_name; } catch {}
+  $('oP').textContent = 'En este navegador se ha conectado ' + (n ? 'la cuenta de ' + n : 'otra cuenta') + '. Vuelve a entrar con tu cuenta de profesor. Para tener las dos abiertas, usa otro dispositivo o una ventana privada.'; $('dOtra').showModal();
+}
+function fallo(e) { if (e.message === 'otra') return otraCuenta(); if (e.message === 'sesion' || e.message === 'permiso') location.href = '/'; else toast('No se ha podido guardar o cargar. Inténtalo de nuevo.'); }
 
 // ═══ PIZARRA ═══
 let origen = null;
@@ -392,7 +398,7 @@ $('det').onsubmit = e => { e.preventDefault(); const t = $('tErr').value.trim();
   $('demo').hidden = !DEMO; if (DEMO) $('alumno').hidden = true;
   try {
     const d = await API.inicio(); Object.assign(E, { clases: [...d.clases], lecciones: d.lecciones, materias: d.materias, valid: new Set(d.valid), avisos: d.avisos }); E.clase = E.clases[0] ?? null; await cargaClase(true);
-    let ocupado = false; setInterval(async () => { if (ocupado || document.hidden || !E.clase || E.vista !== 'clase') return; ocupado = true; try { if (DEMO) { if (E.clase.id === 'c1' && FALSO.paso()) await cargaClase(); } else await cargaClase(); } catch (e) { if (e.message === 'sesion') location.href = '/'; } ocupado = false; }, DEMO ? 3200 : 8000);
+    let ocupado = false; setInterval(async () => { if (ocupado || document.hidden || !E.clase || E.vista !== 'clase') return; ocupado = true; try { if (DEMO) { if (E.clase.id === 'c1' && FALSO.paso()) await cargaClase(); } else await cargaClase(); } catch (e) { if (e.message === 'otra') otraCuenta(); if (e.message === 'sesion') location.href = '/'; } ocupado = false; }, DEMO ? 3200 : 8000);
   } catch (e) { fallo(e); }
 })();
 }

@@ -443,7 +443,7 @@ function sbPost(path, body, prefer) {
   return token().then(function(t) {
     var h = { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }; if (prefer) h.Prefer = prefer;
     return fetch(SB + path, { method: 'POST', headers: h, body: JSON.stringify(body) });
-  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function(x) { return x ? JSON.parse(x) : null; });
+  }).then(function(r) { return r.text().then(function(x) { var d = null; try { d = x ? JSON.parse(x) : null; } catch (e) {} if (!r.ok) throw new Error(d && d.message || 'HTTP ' + r.status); return d; }); });
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
@@ -583,7 +583,7 @@ function loadTareas(abierto) {
       e.preventDefault();
       var c = document.getElementById('codClase').value.trim(), a = document.getElementById('aliasClase').value.trim();
       if (!c || !a) { toast('Escribe el código y un apodo.'); return; }
-      sbPost('/rest/v1/rpc/unirse_a_clase', { p_codigo: c, p_alias: a }).then(function(n) { toast(n ? '¡Estás en ' + n + '!' : 'Ese código no existe. Revísalo.'); if (n) loadTareas(); }).catch(function() { toast('No se ha podido entrar. Inténtalo de nuevo.'); });
+      sbPost('/rest/v1/rpc/unirse_a_clase', { p_codigo: c, p_alias: a }).then(function(n) { toast(n ? '¡Estás en ' + n + '!' : 'Ese código no existe. Revísalo.'); if (n) loadTareas(); }).catch(function(e) { toast(e.message === 'apodo_ocupado' ? 'Ese apodo ya está en uso. Añade la inicial de tu apellido.' : e.message === 'clase_propia' ? 'Esta es tu propia clase. El alumno debe entrar con su cuenta.' : 'No se ha podido entrar. Inténtalo de nuevo.'); });
     };
   }).catch(function() { box.hidden = true; });
 }
