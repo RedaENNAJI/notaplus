@@ -636,11 +636,11 @@ var appUrl = null;
 
 // ----- Avance del alumno: se lee lo que la lección ya guarda, sin tocar la lección -----
 var av = null; // { lesson, partes, ejercicios, mejor, respuestas, enviado }
-function leeMem(k) { try { return JSON.parse(localStorage.getItem('u1fq.' + k)); } catch (e) { return null; } }
+function leeMem(k) { try { return JSON.parse(localStorage.getItem((av.clave || 'u1fq') + '.' + k)); } catch (e) { return null; } }
 // En un ordenador compartido, cada alumno encuentra su propio trabajo
 function memoriaDe(id) {
   try {
-    var due = localStorage.getItem('notaplus_dueno'), mias = Object.keys(localStorage).filter(function(k) { return k.indexOf('u1fq.') === 0; });
+    var due = localStorage.getItem('notaplus_dueno'), mias = Object.keys(localStorage).filter(function(k) { return /^[a-z0-9]+fq\./.test(k); });
     if (due === id) return;
     if (due) {
       var m = {}; mias.forEach(function(k) { m[k] = localStorage.getItem(k); localStorage.removeItem(k); });
@@ -651,14 +651,14 @@ function memoriaDe(id) {
   } catch (e) {}
 }
 function empiezaAvance(lesson) {
-  var a = av = { lesson: lesson.id, alumno: user.id, partes: 0, ejercicios: 0, mejor: 0, respuestas: {}, enviado: '' };
+  var a = av = { lesson: lesson.id, clave: lesson.contenu.clave, alumno: user.id, partes: 0, ejercicios: 0, mejor: 0, respuestas: {}, enviado: '' };
   sb('/rest/v1/avances?select=partes,ejercicios,mejor,respuestas&lesson_id=eq.' + lesson.id + '&alumno_id=eq.' + user.id).then(function(d) {
     if (d[0]) { ['partes', 'ejercicios', 'mejor'].forEach(function(k) { a[k] = Math.max(a[k], d[0][k]); }); a.respuestas = Object.assign({}, a.respuestas, d[0].respuestas); }
     a.listo = true;
   }).catch(function() {}); // sin conexión con la base: la lección funciona igual
 }
 function guardaAvance(a) {
-  if (!a || !a.listo || !user || user.id !== a.alumno) return;
+  if (!a || a !== av || !a.listo || !user || user.id !== a.alumno) return;
   var n = function(x) { return Array.isArray(x) ? x.length : 0; };
   a.partes = Math.max(a.partes, n(leeMem('vistas'))); a.ejercicios = Math.max(a.ejercicios, n(leeMem('hechos'))); a.mejor = Math.max(a.mejor, leeMem('mejor') || 0);
   var c = { alumno_id: a.alumno, lesson_id: a.lesson, partes: a.partes, ejercicios: a.ejercicios, mejor: a.mejor, respuestas: a.respuestas }, s = JSON.stringify(c);
